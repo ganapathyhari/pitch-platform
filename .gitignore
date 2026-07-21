@@ -1,5 +1,46 @@
+# ─── Dependencies ─────────────────────────────────────────────────────────────
+node_modules/
+.pnpm-store/
 
-# Environment variables — never commit secrets
+# ─── Build output ─────────────────────────────────────────────────────────────
+dist/
+build/
+
+# ─── Environment variables — never commit secrets ─────────────────────────────
 .env
 .env.local
 .env.*.local
+
+# ─── Large binary / media assets ──────────────────────────────────────────────
+# Store videos in a shared drive or asset CDN, not in git
+src/assets/*.m4v
+src/assets/*.mp4
+src/assets/*.mov
+src/assets/*.mkv
+
+# ─── macOS system files ───────────────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+
+# ─── Editor / IDE ─────────────────────────────────────────────────────────────
+.vscode/settings.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# ─── Logs ─────────────────────────────────────────────────────────────────────
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# ─── Test / coverage ──────────────────────────────────────────────────────────
+coverage/
+
+# ─── Temporary scratch files ──────────────────────────────────────────────────
+creative.ts
+e2e-test.mjs
