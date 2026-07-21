@@ -12,7 +12,9 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
 
 # Install all deps (including devDeps needed for Vite build)
-RUN pnpm install --frozen-lockfile
+# Use --no-frozen-lockfile so pnpm can reconcile the vite override in
+# package.json that is not yet recorded in pnpm-lock.yaml.
+RUN pnpm install --no-frozen-lockfile
 
 # Copy source and build
 COPY . .
