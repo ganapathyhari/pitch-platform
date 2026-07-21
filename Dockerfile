@@ -3,7 +3,8 @@
 FROM node:22-alpine AS builder
 
 # Enable corepack so pnpm is available without a separate install
-RUN corepack enable && corepack prepare pnpm@latest --activate
+# Pin pnpm to v9 to match the lockfile format and preserve pre-v10 install behavior
+RUN corepack enable && corepack prepare pnpm@9 --activate
 
 WORKDIR /app
 
