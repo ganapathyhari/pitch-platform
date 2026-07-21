@@ -1,0 +1,17 @@
+node_modules
+dist
+.env
+.env.local
+.env.*.local
+*.log
+.git
+.gitignore
+README.md
+DEPLOY.md
+creative.ts
+e2e-test.mjs
+coverage
+.bob
+.vscode
+*.test.*
+*.spec.*
