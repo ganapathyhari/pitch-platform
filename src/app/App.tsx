@@ -14,7 +14,9 @@ import {
   SkipForward, AlertTriangle, LayoutDashboard, LogOut, ArrowRight,
 } from "lucide-react";
 import heroImage from "../imports/rnprnk_cinematic_portrait_of_a_happy_speaker_captured_mid-pit_8888784c-1cf4-4c90-8176-3d2005957d39_1-1.png";
-import pitchIntroVideo from "../assets/pitch-intro.m4v";
+// Video served as a static file — not imported at build time so the
+// build succeeds even when the file is not committed to git.
+const PITCH_INTRO_VIDEO = "/assets/pitch-intro.m4v";
 
 // ——— Types ——————————————————————————————————————————
 
@@ -3281,7 +3283,7 @@ function ToolkitOverview({
               {videoModal === "intro" ? (
                 <video
                   key="intro-video"
-                  src={pitchIntroVideo}
+                  src={PITCH_INTRO_VIDEO}
                   controls
                   autoPlay
                   className="w-full h-full object-contain"
