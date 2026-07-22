@@ -2685,6 +2685,142 @@ function Stage5_Refine({ onComplete, onBack, onSkip, storycoasterSections, pitch
   );
 }
 
+// ——— Pitch Analyser ——————————————————————————————————
+// Uploads a recorded pitch video to the AI coaching backend and
+// displays structured feedback: transcript, coaching notes, flag count.
+// API URL is configured via VITE_PITCH_ANALYZER_URL env var so it works
+// with ngrok locally and a real server URL in production.
+
+const PITCH_ANALYZER_URL = import.meta.env.VITE_PITCH_ANALYZER_URL as string | undefined;
+
+interface AnalysisResult {
+  coaching: string;
+  transcript: string;
+  flag_count: number;
+}
+
+function PitchAnalyser() {
+  const [result, setResult] = useState<AnalysisResult | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
+
+  if (!PITCH_ANALYZER_URL) {
+    return (
+      <div className="border border-dashed border-[rgba(6,6,6,0.15)] rounded-xl p-6 mb-8 text-center">
+        <p className="text-[13px] text-[rgba(6,6,6,0.4)] mb-1">Pitch Analyser not configured</p>
+        <p className="text-[11px] text-[rgba(6,6,6,0.3)]">Set <code className="bg-[rgba(6,6,6,0.06)] px-1 rounded">VITE_PITCH_ANALYZER_URL</code> to enable AI coaching feedback.</p>
+      </div>
+    );
+  }
+
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFileName(file.name);
+    setLoading(true);
+    setError(null);
+    setResult(null);
+
+    const form = new FormData();
+    form.append("video", file);
+
+    try {
+      const res = await fetch(`${PITCH_ANALYZER_URL}/analyze`, {
+        method: "POST",
+        body: form,
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ detail: "Analysis failed" }));
+        throw new Error(err.detail || "Analysis failed");
+      }
+      const data = await res.json() as AnalysisResult;
+      setResult(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="mb-8">
+      <div className="flex items-center justify-between mb-3">
+        <p className="font-bold text-[11px] tracking-[2px] uppercase text-[rgba(6,6,6,0.38)]">Pitch Analyser</p>
+        <span className="text-[10px] font-medium text-[rgba(6,6,6,0.3)] bg-[rgba(6,6,6,0.05)] px-2 py-0.5 rounded-full">AI coaching</span>
+      </div>
+      <p className="text-[13px] text-[rgba(6,6,6,0.5)] mb-4 leading-relaxed">
+        Record your pitch, upload the video and get instant AI coaching feedback — transcript, issues flagged and suggestions.
+      </p>
+
+      {/* Upload zone */}
+      <label className={`flex items-center gap-3 border rounded-xl px-5 py-4 cursor-pointer transition-all mb-4 ${
+        loading
+          ? "border-[rgba(6,6,6,0.1)] bg-[rgba(6,6,6,0.02)] cursor-not-allowed"
+          : "border-[rgba(6,6,6,0.15)] hover:border-[rgba(6,6,6,0.3)] hover:bg-[rgba(6,6,6,0.01)]"
+      }`}>
+        <input
+          type="file"
+          accept="video/*"
+          className="hidden"
+          disabled={loading}
+          onChange={handleUpload}
+        />
+        <Upload size={16} className="text-[rgba(6,6,6,0.35)] shrink-0" />
+        <div>
+          <p className="text-[13px] font-medium text-[#060606]">
+            {loading ? "Analysing…" : fileName ? fileName : "Upload pitch recording"}
+          </p>
+          <p className="text-[11px] text-[rgba(6,6,6,0.35)]">
+            {loading ? "Takes 20–30 seconds" : "MP4, MOV or M4V — max 500 MB"}
+          </p>
+        </div>
+        {loading && (
+          <div className="ml-auto w-4 h-4 rounded-full border-2 border-[rgba(6,6,6,0.15)] border-t-[#fdc010] animate-spin shrink-0" />
+        )}
+      </label>
+
+      {/* Error */}
+      {error && (
+        <div className="border border-red-200 bg-red-50 rounded-xl px-4 py-3 mb-4">
+          <p className="text-[13px] text-red-700">{error}</p>
+        </div>
+      )}
+
+      {/* Results */}
+      {result && (
+        <div className="border border-[rgba(6,6,6,0.1)] rounded-xl overflow-hidden">
+          {/* Header strip */}
+          <div className="bg-[rgba(6,6,6,0.03)] px-5 py-3 border-b border-[rgba(6,6,6,0.08)] flex items-center justify-between">
+            <p className="font-bold text-[11px] tracking-[2px] uppercase text-[rgba(6,6,6,0.4)]">Analysis complete</p>
+            <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
+              result.flag_count === 0
+                ? "bg-[rgba(76,193,87,0.12)] text-[#2d7a38]"
+                : result.flag_count <= 3
+                  ? "bg-[rgba(253,192,16,0.15)] text-[#7a5c00]"
+                  : "bg-[rgba(245,49,49,0.1)] text-[#c02020]"
+            }`}>
+              {result.flag_count} issue{result.flag_count !== 1 ? "s" : ""} flagged
+            </span>
+          </div>
+
+          {/* Coaching */}
+          <div className="px-5 py-4 border-b border-[rgba(6,6,6,0.06)]">
+            <p className="font-bold text-[10px] tracking-[1.5px] uppercase text-[rgba(6,6,6,0.35)] mb-2">Coaching feedback</p>
+            <p className="text-[14px] text-[#060606] leading-relaxed whitespace-pre-wrap">{result.coaching}</p>
+          </div>
+
+          {/* Transcript */}
+          <div className="px-5 py-4">
+            <p className="font-bold text-[10px] tracking-[1.5px] uppercase text-[rgba(6,6,6,0.35)] mb-2">Transcript</p>
+            <p className="text-[13px] text-[rgba(6,6,6,0.6)] leading-relaxed">{result.transcript}</p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ——— Stage 6: Finalise ———————————————————————————————
 
 function Stage6_Finalise({ onComplete, onBack, onSkip }: { onComplete: () => void; onBack: () => void; onSkip?: () => void }) {
@@ -2783,6 +2919,10 @@ function Stage6_Finalise({ onComplete, onBack, onSkip }: { onComplete: () => voi
                 <span className="font-semibold text-[#060606]">Last-minute preparation:</span> Arrive early. Walk the room. Brief the team on any changes. Trust your preparation.
               </p>
             </div>
+
+            {/* ── Pitch Analyser ── */}
+            <PitchAnalyser />
+
             <PrimaryBtn onClick={() => setSub("post")}>Continue to Post-Pitch →</PrimaryBtn>
           </div>
         )}
